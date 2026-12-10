@@ -14,6 +14,7 @@ import { HistoryScreen } from './components/HistoryScreen';
 import { IngredientsBreakdownScreen } from './components/IngredientsBreakdownScreen';
 import { ManualSearchScreen } from './components/ManualSearchScreen';
 import { NotFoundScreen } from './components/NotFoundScreen';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { OnboardingStep1 } from './components/OnboardingStep1';
 import { OnboardingStep2 } from './components/OnboardingStep2';
 import { ProductDetailScreen } from './components/ProductDetailScreen';
@@ -148,7 +149,18 @@ export default function App() {
     PRODUCTS.find((p) => p.id === selectedProductId) || PRODUCTS[0];
 
   const reportAsyncError = (err: unknown) => {
-    setFatalError(err instanceof Error ? err : new Error(String(err)));
+    const msg = err instanceof Error ? err.message : String(err);
+    const lower = msg.toLowerCase();
+    if (
+      (typeof navigator !== 'undefined' && !navigator.onLine) ||
+      lower.includes('offline') ||
+      lower.includes('unavailable') ||
+      lower.includes('network')
+    ) {
+      showToast('Офлайн-режим: данные сохраняются локально');
+      return;
+    }
+    setFatalError(err instanceof Error ? err : new Error(msg));
   };
 
   // Subscribe to Firebase Auth state and hydrate cloud data when signed in
@@ -734,6 +746,8 @@ export default function App() {
           />
         )}
       </AppShell>
+
+      <OfflineIndicator />
 
       {/* Non-blocking Toast */}
       {toast && (

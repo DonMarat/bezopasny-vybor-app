@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { STANDARD_ALLERGENS } from '../data/products';
 import { FamilyProfile, ScreenId } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface ProfileScreenProps {
   profiles: FamilyProfile[];
@@ -167,6 +168,8 @@ export function ProfileScreen({
                 <span>{authBusy ? 'Подключение...' : 'Войти через Google'}</span>
               </button>
             )}
+
+            <PWAInstallButton variant="full" />
           </section>
 
           {/* Family Profiles Switcher */}

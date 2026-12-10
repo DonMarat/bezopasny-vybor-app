@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { FamilyProfile, ScreenId } from '../types';
 import { BrandEmblem } from './BrandEmblem';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface AppShellProps {
   currentScreen: ScreenId;
@@ -150,8 +151,11 @@ export function AppShell({
             </div>
           </div>
 
-          <div className="bg-surface-container-low rounded-2xl p-3 text-xs text-on-surface-variant leading-relaxed">
-            Фильтры применяются мгновенно ко всем сканированиям и каталогу продуктов.
+          <div className="flex flex-col gap-2.5">
+            <PWAInstallButton variant="full" />
+            <div className="bg-surface-container-low rounded-2xl p-3 text-xs text-on-surface-variant leading-relaxed">
+              Фильтры применяются мгновенно и работают даже без интернета.
+            </div>
           </div>
         </aside>
       )}
@@ -189,6 +193,9 @@ export function AppShell({
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
+              <div className="lg:hidden">
+                <PWAInstallButton variant="compact" />
+              </div>
               {rightAction}
               {!hideBottomNav && (
                 <button

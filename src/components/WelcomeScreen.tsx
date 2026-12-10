@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowRight, Cloud, FlaskConical, ShieldCheck, TrafficCone, UserCircle, X } from 'lucide-react';
 import { BrandEmblem } from './BrandEmblem';
+import { OfflineIndicator } from './OfflineIndicator';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface WelcomeScreenProps {
   onStartSetup: () => void;
@@ -123,6 +125,8 @@ export function WelcomeScreen({
               Продолжить локально без аккаунта
             </button>
 
+            <PWAInstallButton variant="full" />
+
             <p className="text-center text-xs text-outline px-4">
               Нажимая «Начать», вы соглашаетесь с{' '}
               <button
@@ -136,6 +140,8 @@ export function WelcomeScreen({
           </div>
         </div>
       </div>
+
+      <OfflineIndicator />
 
       {/* Privacy Policy Modal */}
       {showPrivacyModal && (
