@@ -1,4 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  User,
+} from 'firebase/auth';
 import { Heart, Share2, SlidersHorizontal } from 'lucide-react';
 import { AppShell } from './components/AppShell';
 import { ChildProfileScreen } from './components/ChildProfileScreen';
@@ -21,6 +27,16 @@ import {
   INITIAL_PROFILES,
   PRODUCTS,
 } from './data/products';
+import { auth, googleProvider } from './firebase';
+import {
+  addScanHistoryInCloud,
+  clearScanHistoryInCloud,
+  loadOrSeedUserCloudData,
+  saveFamilyProfileInCloud,
+  setFavoriteInCloud,
+  submitErrorReportInCloud,
+  updateUserSettingsInCloud,
+} from './services/firestoreSync';
 import {
   ErrorReport,
   FamilyProfile,
@@ -34,6 +50,7 @@ const STORAGE_KEY = 'bezopasny_vybor_state_v1';
 interface PersistedState {
   hasCompletedOnboarding: boolean;
   isGuest: boolean;
+  shoppingMode: 'family' | 'solo';
   profiles: FamilyProfile[];
   activeProfileId: string;
   history: ScanHistoryItem[];
@@ -50,6 +67,7 @@ function loadInitialState(): PersistedState {
         return {
           hasCompletedOnboarding: Boolean(parsed.hasCompletedOnboarding),
           isGuest: Boolean(parsed.isGuest),
+          shoppingMode: parsed.shoppingMode === 'solo' ? 'solo' : 'family',
           profiles: parsed.profiles,
           activeProfileId: parsed.activeProfileId || parsed.profiles[0].id,
           history: parsed.history || INITIAL_HISTORY,
@@ -65,6 +83,7 @@ function loadInitialState(): PersistedState {
   return {
     hasCompletedOnboarding: false,
     isGuest: false,
+    shoppingMode: 'family',
     profiles: INITIAL_PROFILES,
     activeProfileId: INITIAL_PROFILES[0].id,
     history: INITIAL_HISTORY,
@@ -85,10 +104,15 @@ export default function App() {
   ]);
   const [profiles, setProfiles] = useState<FamilyProfile[]>(initial.profiles);
   const [activeProfileId, setActiveProfileId] = useState<string>(initial.activeProfileId);
-  const [shoppingMode, setShoppingMode] = useState<'family' | 'solo'>('family');
+  const [shoppingMode, setShoppingMode] = useState<'family' | 'solo'>(initial.shoppingMode);
   const [history, setHistory] = useState<ScanHistoryItem[]>(initial.history);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(initial.favoriteIds);
   const [reports, setReports] = useState<ErrorReport[]>(initial.reports);
+
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [fatalError, setFatalError] = useState<Error | null>(null);
 
   const [selectedProductId, setSelectedProductId] = useState<string>(PRODUCTS[0].id);
   const [unknownBarcode, setUnknownBarcode] = useState<string>('4609876543210');
@@ -96,17 +120,86 @@ export default function App() {
   const [manualQuery, setManualQuery] = useState<string>('');
   const [toast, setToast] = useState<string | null>(null);
 
+  const profileSyncTimerRef = useRef<number | null>(null);
+  const latestStateRef = useRef({
+    activeProfileId,
+    shoppingMode,
+    hasCompletedOnboarding,
+    profiles,
+    favoriteIds,
+  });
+
+  latestStateRef.current = {
+    activeProfileId,
+    shoppingMode,
+    hasCompletedOnboarding,
+    profiles,
+    favoriteIds,
+  };
+
+  if (fatalError) {
+    throw fatalError;
+  }
+
   const currentScreen = screenStack[screenStack.length - 1] || 'welcome';
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) || profiles[0] || INITIAL_PROFILES[0];
   const selectedProduct =
     PRODUCTS.find((p) => p.id === selectedProductId) || PRODUCTS[0];
 
+  const reportAsyncError = (err: unknown) => {
+    setFatalError(err instanceof Error ? err : new Error(String(err)));
+  };
+
+  // Subscribe to Firebase Auth state and hydrate cloud data when signed in
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
+      setFirebaseUser(user);
+      setAuthReady(true);
+
+      if (!user) return;
+
+      setIsGuest(false);
+      try {
+        const snapshot = latestStateRef.current;
+        const cloud = await loadOrSeedUserCloudData(user.uid, {
+          activeProfileId: snapshot.activeProfileId,
+          shoppingMode: snapshot.shoppingMode,
+          hasCompletedOnboarding: snapshot.hasCompletedOnboarding,
+          profiles: snapshot.profiles,
+          favoriteIds: snapshot.favoriteIds,
+        });
+        if (!active) return;
+        setProfiles(cloud.profiles);
+        setActiveProfileId(cloud.activeProfileId);
+        setShoppingMode(cloud.shoppingMode);
+        setHasCompletedOnboarding(cloud.hasCompletedOnboarding);
+        setHistory(cloud.history);
+        setFavoriteIds(cloud.favoriteIds);
+        setReports(cloud.reports);
+        setScreenStack((prev) =>
+          prev[prev.length - 1] === 'welcome' ? ['scanner'] : prev
+        );
+      } catch (err) {
+        if (active) reportAsyncError(err);
+      }
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  // Local storage mirror for instant load & guest fallback
   useEffect(() => {
     try {
       const payload: PersistedState = {
         hasCompletedOnboarding,
         isGuest,
+        shoppingMode,
         profiles,
         activeProfileId,
         history,
@@ -117,7 +210,24 @@ export default function App() {
     } catch {
       // Ignore quota errors
     }
-  }, [hasCompletedOnboarding, isGuest, profiles, activeProfileId, history, favoriteIds, reports]);
+  }, [
+    hasCompletedOnboarding,
+    isGuest,
+    shoppingMode,
+    profiles,
+    activeProfileId,
+    history,
+    favoriteIds,
+    reports,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (profileSyncTimerRef.current !== null) {
+        window.clearTimeout(profileSyncTimerRef.current);
+      }
+    };
+  }, []);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -144,9 +254,46 @@ export default function App() {
     });
   };
 
+  const handleGoogleSignIn = async () => {
+    setAuthBusy(true);
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (cred.user) {
+        setIsGuest(false);
+        setHasCompletedOnboarding(true);
+        showToast('Синхронизация с Google подключена');
+        if (currentScreen === 'welcome') {
+          navigate('scanner', true);
+        }
+      }
+    } catch (error) {
+      const code = (error as { code?: string })?.code || '';
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        showToast('Вход отменён');
+      } else {
+        showToast('Не удалось войти через Google. Попробуйте ещё раз.');
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      setIsGuest(true);
+      showToast('Вы вышли из аккаунта Google');
+    } catch {
+      showToast('Не удалось выполнить выход');
+    }
+  };
+
   const recordProductScan = (product: Product) => {
     setSelectedProductId(product.id);
-    if (!isGuest) {
+    if (!isGuest || firebaseUser) {
       const newEntry: ScanHistoryItem = {
         id: `scan-${Date.now()}`,
         productId: product.id,
@@ -154,38 +301,96 @@ export default function App() {
         scannedAt: 'Только что',
         timestamp: Date.now(),
       };
+      const duplicateIds = history
+        .filter((item) => item.productId === product.id)
+        .map((item) => item.id);
+
       setHistory((prev) => [
         newEntry,
         ...prev.filter((item) => item.productId !== product.id).slice(0, 19),
       ]);
+
+      if (authReady && firebaseUser) {
+        addScanHistoryInCloud(firebaseUser.uid, newEntry).catch(reportAsyncError);
+        if (duplicateIds.length > 0) {
+          clearScanHistoryInCloud(firebaseUser.uid, duplicateIds).catch(reportAsyncError);
+        }
+      }
     }
     navigate('product_detail');
   };
 
   const toggleFavorite = (productId: string) => {
-    setFavoriteIds((prev) => {
-      const exists = prev.includes(productId);
-      const next = exists ? prev.filter((id) => id !== productId) : [productId, ...prev];
-      showToast(exists ? 'Удалено из избранного' : 'Сохранено в избранное');
-      return next;
-    });
+    const exists = favoriteIds.includes(productId);
+    const next = exists
+      ? favoriteIds.filter((id) => id !== productId)
+      : [productId, ...favoriteIds];
+    setFavoriteIds(next);
+    showToast(exists ? 'Удалено из избранного' : 'Сохранено в избранное');
+
+    if (authReady && firebaseUser) {
+      setFavoriteInCloud(firebaseUser.uid, productId, !exists).catch(reportAsyncError);
+    }
+  };
+
+  const flushProfileSync = (profileToSync: FamilyProfile) => {
+    if (profileSyncTimerRef.current !== null) {
+      window.clearTimeout(profileSyncTimerRef.current);
+      profileSyncTimerRef.current = null;
+    }
+    if (authReady && firebaseUser) {
+      saveFamilyProfileInCloud(firebaseUser.uid, profileToSync, false).catch(reportAsyncError);
+    }
   };
 
   const updateActiveProfile = (updater: (p: FamilyProfile) => FamilyProfile) => {
+    const updatedProfile = updater(activeProfile);
     setProfiles((prev) =>
-      prev.map((p) => (p.id === activeProfile.id ? updater(p) : p))
+      prev.map((p) => (p.id === activeProfile.id ? updatedProfile : p))
     );
+
+    if (authReady && firebaseUser) {
+      const uid = firebaseUser.uid;
+      if (profileSyncTimerRef.current !== null) {
+        window.clearTimeout(profileSyncTimerRef.current);
+      }
+      profileSyncTimerRef.current = window.setTimeout(() => {
+        profileSyncTimerRef.current = null;
+        saveFamilyProfileInCloud(uid, updatedProfile, false).catch(reportAsyncError);
+      }, 1000);
+    }
+  };
+
+  const handleSwitchProfile = (id: string, toastPrefix = 'Активный профиль') => {
+    setActiveProfileId(id);
+    const switched = profiles.find((p) => p.id === id);
+    if (switched) showToast(`${toastPrefix}: ${switched.name}`);
+    if (authReady && firebaseUser) {
+      updateUserSettingsInCloud(firebaseUser.uid, { activeProfileId: id }).catch(
+        reportAsyncError
+      );
+    }
   };
 
   const handleSaveChildProfile = (childProfile: FamilyProfile) => {
+    const exists = profiles.some((p) => p.id === childProfile.id);
     setProfiles((prev) => {
-      const exists = prev.some((p) => p.id === childProfile.id);
       if (exists) {
         return prev.map((p) => (p.id === childProfile.id ? childProfile : p));
       }
       return [...prev, childProfile];
     });
     setActiveProfileId(childProfile.id);
+
+    if (authReady && firebaseUser) {
+      saveFamilyProfileInCloud(firebaseUser.uid, childProfile, !exists).catch(
+        reportAsyncError
+      );
+      updateUserSettingsInCloud(firebaseUser.uid, {
+        activeProfileId: childProfile.id,
+      }).catch(reportAsyncError);
+    }
+
     showToast(`Профиль «${childProfile.name}» сохранён`);
     goBack();
   };
@@ -205,24 +410,16 @@ export default function App() {
   if (currentScreen === 'welcome') {
     return (
       <WelcomeScreen
+        authBusy={authBusy}
         onStartSetup={() => {
           setIsGuest(false);
           navigate('onboarding_step1');
         }}
-        onSocialAuth={(provider) => {
-          setIsGuest(false);
-          setHasCompletedOnboarding(true);
-          showToast(
-            provider === 'yandex'
-              ? 'Вход выполнен через Яндекс ID'
-              : 'Вход выполнен через VK ID'
-          );
-          navigate('scanner', true);
-        }}
+        onGoogleAuth={handleGoogleSignIn}
         onContinueGuest={() => {
           setIsGuest(true);
           setHasCompletedOnboarding(true);
-          showToast('Гостевой режим без сохранения истории');
+          showToast('Локальный режим без облачной синхронизации');
           navigate('scanner', true);
         }}
       />
@@ -316,11 +513,7 @@ export default function App() {
         rightAction={rightAction}
         activeProfile={activeProfile}
         profiles={profiles}
-        onSwitchProfile={(id) => {
-          setActiveProfileId(id);
-          const switched = profiles.find((p) => p.id === id);
-          if (switched) showToast(`Активный профиль: ${switched.name}`);
-        }}
+        onSwitchProfile={(id) => handleSwitchProfile(id, 'Активный профиль')}
         hideBottomNav={isOnboardingFlow}
       >
         {currentScreen === 'onboarding_step1' && (
@@ -332,6 +525,7 @@ export default function App() {
             rules={activeProfile.rules}
             onChangeRules={(rules) => updateActiveProfile((p) => ({ ...p, rules }))}
             onNext={() => {
+              flushProfileSync(activeProfile);
               if (hasCompletedOnboarding) {
                 showToast('Фильтры обновлены');
                 goBack();
@@ -359,10 +553,24 @@ export default function App() {
               }))
             }
             shoppingMode={shoppingMode}
-            onChangeMode={setShoppingMode}
+            onChangeMode={(mode) => {
+              setShoppingMode(mode);
+              if (authReady && firebaseUser) {
+                updateUserSettingsInCloud(firebaseUser.uid, {
+                  shoppingMode: mode,
+                }).catch(reportAsyncError);
+              }
+            }}
             onSetupChildProfile={() => navigate('child_profile')}
             onFinish={() => {
+              flushProfileSync(activeProfile);
               setHasCompletedOnboarding(true);
+              if (authReady && firebaseUser) {
+                updateUserSettingsInCloud(firebaseUser.uid, {
+                  hasCompletedOnboarding: true,
+                  shoppingMode,
+                }).catch(reportAsyncError);
+              }
               showToast('Профиль готов к работе');
               navigate('scanner', true);
             }}
@@ -465,7 +673,13 @@ export default function App() {
             onSelectProduct={recordProductScan}
             onToggleFavorite={toggleFavorite}
             onClearHistory={() => {
+              const idsToDelete = history.map((h) => h.id);
               setHistory([]);
+              if (authReady && firebaseUser && idsToDelete.length > 0) {
+                clearScanHistoryInCloud(firebaseUser.uid, idsToDelete).catch(
+                  reportAsyncError
+                );
+              }
               showToast('История очищена');
             }}
             onSwitchToFavorites={() => navigate('favorites', true)}
@@ -487,11 +701,7 @@ export default function App() {
           <ProfileScreen
             profiles={profiles}
             activeProfile={activeProfile}
-            onSwitchProfile={(id) => {
-              setActiveProfileId(id);
-              const switched = profiles.find((p) => p.id === id);
-              if (switched) showToast(`Профиль переключён: ${switched.name}`);
-            }}
+            onSwitchProfile={(id) => handleSwitchProfile(id, 'Профиль переключён')}
             onAddChildProfile={() => navigate('child_profile')}
             onEditFilters={() => navigate('onboarding_step1')}
             onNavigate={(s) => {
@@ -500,6 +710,10 @@ export default function App() {
             }}
             historyCount={history.length}
             favoritesCount={favoriteIds.length}
+            firebaseUser={firebaseUser}
+            authBusy={authBusy}
+            onSignInGoogle={handleGoogleSignIn}
+            onSignOut={handleSignOut}
           />
         )}
 
@@ -509,6 +723,11 @@ export default function App() {
             customBarcode={reportCustomBarcode}
             onSubmitReport={(report) => {
               setReports((prev) => [report, ...prev]);
+              if (authReady && firebaseUser) {
+                submitErrorReportInCloud(firebaseUser.uid, report).catch(
+                  reportAsyncError
+                );
+              }
               showToast('Спасибо! Отправлено на модерацию');
               goBack();
             }}

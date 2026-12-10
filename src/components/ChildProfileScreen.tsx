@@ -93,6 +93,7 @@ export function ChildProfileScreen({ existingChild, onSaveChild }: ChildProfileS
         <input
           id="child-name-input"
           type="text"
+          maxLength={60}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Например, София или Артём"
@@ -230,7 +231,7 @@ export function ChildProfileScreen({ existingChild, onSaveChild }: ChildProfileS
       <div className="flex items-center gap-2.5 px-2">
         <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
         <p className="text-xs text-outline">
-          Настройки профиля применяются автономно без передачи личных данных в облако.
+          Настройки профиля сохраняются на устройстве или в вашем защищённом аккаунте при входе.
         </p>
       </div>
 

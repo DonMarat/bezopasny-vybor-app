@@ -261,6 +261,7 @@ export function OnboardingStep1({
             <input
               type="text"
               autoFocus
+              maxLength={60}
               value={customValue}
               onChange={(e) => setCustomValue(e.target.value)}
               placeholder="Например, Кунжут, Мёд или Цикорий"

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { User } from 'firebase/auth';
 import {
   AlertCircle,
   AlertTriangle,
@@ -7,9 +8,13 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Cloud,
+  CloudOff,
   Edit3,
   Info,
   Leaf,
+  LogIn,
+  LogOut,
   MessageSquareWarning,
   Shield,
   SlidersHorizontal,
@@ -29,6 +34,10 @@ interface ProfileScreenProps {
   onNavigate: (screen: ScreenId) => void;
   historyCount: number;
   favoritesCount: number;
+  firebaseUser: User | null;
+  authBusy?: boolean;
+  onSignInGoogle: () => void;
+  onSignOut: () => void;
 }
 
 export function ProfileScreen({
@@ -40,6 +49,10 @@ export function ProfileScreen({
   onNavigate,
   historyCount,
   favoritesCount,
+  firebaseUser,
+  authBusy = false,
+  onSignInGoogle,
+  onSignOut,
 }: ProfileScreenProps) {
   const [infoModal, setInfoModal] = useState<'privacy' | 'disclaimer' | null>(null);
 
@@ -55,7 +68,7 @@ export function ProfileScreen({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Summary + Family Switcher */}
+        {/* Left Column: Summary + Cloud Sync + Family Switcher */}
         <div className="lg:col-span-5 flex flex-col gap-6">
           {/* Active Profile Card */}
           <section className="bg-surface-container-lowest rounded-2xl p-5 shadow-sm flex flex-col gap-4">
@@ -106,6 +119,54 @@ export function ProfileScreen({
                 {activeCriteriaCount} критерия активны
               </span>
             </div>
+          </section>
+
+          {/* Cloud Sync Card */}
+          <section className="bg-surface-container-lowest rounded-2xl p-4 shadow-sm flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                    firebaseUser
+                      ? 'bg-secondary-container text-on-secondary-container'
+                      : 'bg-surface-container text-on-surface-variant'
+                  }`}
+                >
+                  {firebaseUser ? <Cloud className="w-5 h-5" /> : <CloudOff className="w-5 h-5" />}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-on-surface truncate">
+                    {firebaseUser ? 'Облачная синхронизация активна' : 'Локальный режим'}
+                  </div>
+                  <div className="text-xs text-on-surface-variant truncate">
+                    {firebaseUser
+                      ? firebaseUser.email || firebaseUser.displayName || 'Аккаунт Google подключён'
+                      : 'Войдите, чтобы сохранять профили на всех устройствах'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {firebaseUser ? (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="w-full h-10 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Выйти из аккаунта Google</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={onSignInGoogle}
+                className="w-full h-10 rounded-full bg-primary-container hover:bg-primary disabled:opacity-60 text-on-primary font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>{authBusy ? 'Подключение...' : 'Войти через Google'}</span>
+              </button>
+            )}
           </section>
 
           {/* Family Profiles Switcher */}

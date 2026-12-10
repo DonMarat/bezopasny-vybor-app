@@ -1,16 +1,21 @@
 import React, { useState } from 'react';
-import { ArrowRight, FlaskConical, ShieldCheck, TrafficCone, UserCircle, X } from 'lucide-react';
+import { ArrowRight, Cloud, FlaskConical, ShieldCheck, TrafficCone, UserCircle, X } from 'lucide-react';
 import { BrandEmblem } from './BrandEmblem';
 
 interface WelcomeScreenProps {
   onStartSetup: () => void;
-  onSocialAuth: (provider: 'yandex' | 'vk') => void;
+  onGoogleAuth: () => void;
   onContinueGuest: () => void;
+  authBusy?: boolean;
 }
 
-export function WelcomeScreen({ onStartSetup, onSocialAuth, onContinueGuest }: WelcomeScreenProps) {
+export function WelcomeScreen({
+  onStartSetup,
+  onGoogleAuth,
+  onContinueGuest,
+  authBusy = false,
+}: WelcomeScreenProps) {
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col justify-center px-4 py-8 lg:py-12">
@@ -68,7 +73,7 @@ export function WelcomeScreen({ onStartSetup, onSocialAuth, onContinueGuest }: W
               <div className="min-w-0 flex-1">
                 <h2 className="text-base font-bold text-on-surface">Персональный профиль</h2>
                 <p className="text-xs text-on-surface-variant mt-0.5 leading-normal">
-                  Персональный учёт ваших аллергенов, детских норм и индивидуальных диет
+                  Персональный учёт ваших аллергенов, детских норм и облачная синхронизация семьи
                 </p>
               </div>
             </div>
@@ -98,18 +103,16 @@ export function WelcomeScreen({ onStartSetup, onSocialAuth, onContinueGuest }: W
 
             <button
               type="button"
-              onClick={() => setShowAuthModal(true)}
-              className="w-full h-12 bg-surface-container-lowest hover:bg-surface-container-low text-on-surface rounded-full font-semibold text-sm flex items-center justify-center gap-3 shadow-sm transition-colors cursor-pointer"
+              disabled={authBusy}
+              onClick={onGoogleAuth}
+              className="w-full h-12 bg-surface-container-lowest hover:bg-surface-container-low disabled:opacity-60 text-on-surface rounded-full font-semibold text-sm flex items-center justify-center gap-3 shadow-sm transition-colors cursor-pointer"
             >
-              <span className="flex items-center gap-1.5">
-                <span className="w-6 h-6 rounded-full bg-[#FC3F1D] text-white flex items-center justify-center text-xs font-bold">
-                  Я
-                </span>
-                <span className="w-6 h-6 rounded-full bg-[#0077FF] text-white flex items-center justify-center text-[10px] font-extrabold">
-                  VK
-                </span>
+              <span className="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center">
+                <Cloud className="w-3.5 h-3.5 text-primary" />
               </span>
-              <span>Войти через Яндекс ID / VK ID</span>
+              <span>
+                {authBusy ? 'Подключаем аккаунт Google...' : 'Войти через Google (синхронизация)'}
+              </span>
             </button>
 
             <button
@@ -117,7 +120,7 @@ export function WelcomeScreen({ onStartSetup, onSocialAuth, onContinueGuest }: W
               onClick={onContinueGuest}
               className="w-full py-2.5 text-center text-sm font-medium text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
             >
-              Продолжить как гость (без сохранения истории)
+              Продолжить локально без аккаунта
             </button>
 
             <p className="text-center text-xs text-outline px-4">
@@ -133,57 +136,6 @@ export function WelcomeScreen({ onStartSetup, onSocialAuth, onContinueGuest }: W
           </div>
         </div>
       </div>
-
-      {/* Social Auth Quick Sign-In Sheet */}
-      {showAuthModal && (
-        <div
-          className="fixed inset-0 z-50 bg-inverse-surface/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
-          onClick={() => setShowAuthModal(false)}
-        >
-          <div
-            className="w-full max-w-md bg-surface-container-lowest rounded-3xl p-6 shadow-2xl flex flex-col gap-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-on-surface">Быстрый вход</h3>
-              <button
-                type="button"
-                onClick={() => setShowAuthModal(false)}
-                className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-sm text-on-surface-variant">
-              Выберите сервис для входа с готовым профилем Анны М. и сохранёнными фильтрами семьи.
-            </p>
-            <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAuthModal(false);
-                  onSocialAuth('yandex');
-                }}
-                className="w-full h-12 rounded-full bg-[#FC3F1D] text-white font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-95 cursor-pointer"
-              >
-                <span className="font-bold text-base">Я</span>
-                <span>Войти с Яндекс ID</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAuthModal(false);
-                  onSocialAuth('vk');
-                }}
-                className="w-full h-12 rounded-full bg-[#0077FF] text-white font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-95 cursor-pointer"
-              >
-                <span className="font-extrabold text-xs">VK</span>
-                <span>Войти с VK ID</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Privacy Policy Modal */}
       {showPrivacyModal && (
@@ -209,9 +161,9 @@ export function WelcomeScreen({ onStartSetup, onSocialAuth, onContinueGuest }: W
               </button>
             </div>
             <p className="text-sm text-on-surface-variant leading-relaxed">
-              Ваши настройки аллергенов, профили семьи и история сканирований хранятся локально в защищённом хранилище
-              устройства без передачи третьим лицам. Оценка состава носит справочный характер и не заменяет консультацию
-              врача.
+              При входе через Google ваши профили семьи, аллергены, избранное и история сканирований
+              синхронизируются в защищённом облачном хранилище Firebase с доступом только для вашего
+              аккаунта. В гостевом режиме данные остаются только на вашем устройстве.
             </p>
             <button
               type="button"

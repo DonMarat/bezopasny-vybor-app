@@ -71,6 +71,7 @@ export function OnboardingStep2({
             <input
               id="userNameInput"
               type="text"
+              maxLength={60}
               value={userName}
               onChange={(e) => onChangeName(e.target.value)}
               placeholder="Введите имя"

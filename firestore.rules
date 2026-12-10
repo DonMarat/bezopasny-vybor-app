@@ -1,0 +1,397 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'dibir.magomedsai@gmail.com'
+      );
+    }
+
+    function userExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) ||
+        existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'activeProfileId',
+          'shoppingMode',
+          'hasCompletedOnboarding',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'activeProfileId',
+          'shoppingMode',
+          'hasCompletedOnboarding',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.activeProfileId is string &&
+        isValidId(data.activeProfileId) &&
+        data.shoppingMode is string &&
+        data.shoppingMode in ['family', 'solo'] &&
+        data.hasCompletedOnboarding is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDietaryRules(rules) {
+      return rules is map &&
+        rules.keys().hasAll([
+          'warnExcessSugar',
+          'excludePalmOil',
+          'flagCriticalEAdditives',
+          'strictChildColorants',
+          'strictChildSugar',
+          'hideTraces'
+        ]) &&
+        rules.keys().hasOnly([
+          'warnExcessSugar',
+          'excludePalmOil',
+          'flagCriticalEAdditives',
+          'strictChildColorants',
+          'strictChildSugar',
+          'hideTraces'
+        ]) &&
+        rules.warnExcessSugar is bool &&
+        rules.excludePalmOil is bool &&
+        rules.flagCriticalEAdditives is bool &&
+        rules.strictChildColorants is bool &&
+        rules.strictChildSugar is bool &&
+        rules.hideTraces is bool;
+    }
+
+    function isValidFamilyProfile(data, userId, profileId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'name',
+          'initials',
+          'isChild',
+          'subtitle',
+          'allergens',
+          'rules',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'name',
+          'initials',
+          'isChild',
+          'ageGroup',
+          'ageLabel',
+          'subtitle',
+          'allergens',
+          'rules',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string &&
+        data.id == profileId &&
+        isValidId(data.id) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 60 &&
+        data.initials is string &&
+        data.initials.size() >= 1 &&
+        data.initials.size() <= 4 &&
+        data.isChild is bool &&
+        (!('ageGroup' in data) || (data.ageGroup is string && data.ageGroup in ['under3', '4to7', '8to14'])) &&
+        (!('ageLabel' in data) || (data.ageLabel is string && data.ageLabel.size() <= 32)) &&
+        data.subtitle is string &&
+        data.subtitle.size() <= 100 &&
+        data.allergens is list &&
+        data.allergens.size() <= 30 &&
+        (data.allergens.size() == 0 || (data.allergens[0] is string && data.allergens[0].size() >= 1 && data.allergens[0].size() <= 60)) &&
+        isValidDietaryRules(data.rules) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScanHistoryItem(data, userId, entryId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'productId',
+          'barcode',
+          'scannedAt',
+          'timestamp',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'productId',
+          'barcode',
+          'scannedAt',
+          'timestamp',
+          'createdAt'
+        ]) &&
+        data.id is string &&
+        data.id == entryId &&
+        isValidId(data.id) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.productId is string &&
+        data.productId.size() >= 1 &&
+        data.productId.size() <= 64 &&
+        data.productId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.barcode is string &&
+        data.barcode.size() >= 4 &&
+        data.barcode.size() <= 32 &&
+        data.barcode.matches('^[0-9]{4,32}$') &&
+        data.scannedAt is string &&
+        data.scannedAt.size() >= 1 &&
+        data.scannedAt.size() <= 40 &&
+        data.timestamp is number &&
+        data.timestamp > 0 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFavoriteItem(data, userId, productId) {
+      return data.keys().hasAll(['ownerId', 'productId', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'productId', 'createdAt']) &&
+        data.ownerId is string &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.ownerId) &&
+        data.productId is string &&
+        data.productId == productId &&
+        data.productId.size() >= 1 &&
+        data.productId.size() <= 64 &&
+        data.productId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidErrorReport(data, reportId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'productId',
+          'productName',
+          'issueType',
+          'comment',
+          'status',
+          'createdAtLabel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'productId',
+          'productName',
+          'issueType',
+          'comment',
+          'photoName',
+          'status',
+          'createdAtLabel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string &&
+        data.id == reportId &&
+        isValidId(data.id) &&
+        data.ownerId is string &&
+        isValidId(data.ownerId) &&
+        data.productId is string &&
+        data.productId.size() >= 1 &&
+        data.productId.size() <= 64 &&
+        data.productId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.productName is string &&
+        data.productName.size() >= 1 &&
+        data.productName.size() <= 120 &&
+        data.issueType is string &&
+        data.issueType in ['allergen', 'composition', 'photo_name'] &&
+        data.comment is string &&
+        data.comment.size() <= 300 &&
+        (!('photoName' in data) || (data.photoName is string && data.photoName.size() <= 200)) &&
+        data.status is string &&
+        data.status in ['pending', 'reviewed', 'resolved'] &&
+        data.createdAtLabel is string &&
+        data.createdAtLabel.size() >= 1 &&
+        data.createdAtLabel.size() <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'activeProfileId',
+          'shoppingMode',
+          'hasCompletedOnboarding',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      match /familyProfiles/{profileId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(profileId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(profileId) &&
+          isOwner(userId) &&
+          isValidFamilyProfile(incoming(), userId, profileId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          userExists(userId);
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(profileId) &&
+          isOwner(userId) &&
+          isValidFamilyProfile(incoming(), userId, profileId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          userExists(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'initials',
+            'isChild',
+            'ageGroup',
+            'ageLabel',
+            'subtitle',
+            'allergens',
+            'rules',
+            'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(profileId) && isOwner(userId);
+      }
+
+      match /scanHistory/{entryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isOwner(userId) &&
+          isValidScanHistoryItem(incoming(), userId, entryId) &&
+          incoming().createdAt == request.time &&
+          userExists(userId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      match /favorites/{productId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(productId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(productId) &&
+          isOwner(userId) &&
+          isValidFavoriteItem(incoming(), userId, productId) &&
+          incoming().createdAt == request.time &&
+          userExists(userId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(productId) && isOwner(userId);
+      }
+    }
+
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() &&
+        isValidId(reportId) &&
+        isValidErrorReport(incoming(), reportId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(reportId) &&
+        isValidErrorReport(incoming(), reportId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'comment', 'updatedAt'])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid &&
+            existing().status != 'resolved' &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'issueType',
+              'comment',
+              'photoName',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(reportId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}
