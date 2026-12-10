@@ -1,0 +1,6 @@
+{
+  "name": "Безопасный Выбор",
+  "description": "Мгновенная проверка состава, аллергенов и Е-добавок в продуктах питания по штрихкоду.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

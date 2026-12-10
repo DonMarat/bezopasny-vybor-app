@@ -1,0 +1,526 @@
+<!DOCTYPE html><html lang="ru"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>История сканирований и Избранное — Безопасный Выбор</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#005c55",
+            "primary-container": "#0f766e",
+            "on-primary": "#ffffff",
+            "surface": "#f8f9fa",
+            "surface-dim": "#d9dadb",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#f3f4f5",
+            "surface-container": "#edeeef",
+            "surface-container-high": "#e7e8e9",
+            "surface-container-highest": "#e1e3e4",
+            "on-surface": "#191c1d",
+            "on-surface-variant": "#3e4947",
+            "outline": "#6e7977",
+            "outline-variant": "#bdc9c6",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "on-error": "#ffffff",
+            "on-error-container": "#93000a",
+            "secondary": "#006e2d",
+            "secondary-container": "#7cf994",
+            "tertiary": "#7d4200",
+            "tertiary-container": "#a15600",
+            "tertiary-fixed": "#ffdcc3",
+            "tertiary-fixed-dim": "#ffb77d"
+          },
+          fontFamily: {
+            sans: ["'Roboto Flex'", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      background-color: #f8f9fa;
+      font-family: 'Roboto Flex', sans-serif;
+      color: #191c1d;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+<body class="w-full min-h-screen m-0 p-0 bg-[#f8f9fa] font-['Roboto_Flex',sans-serif] text-[#191c1d] flex flex-col justify-start items-center">
+<!-- Каркас мобильного экрана: 392x850dp -->
+<div class="w-full max-w-[392px] min-h-[850px] h-screen bg-[#f8f9fa] flex flex-col relative overflow-hidden shadow-2xl">
+<!-- 2. Верхний App Bar -->
+<header class="flex-shrink-0 sticky top-0 z-30 bg-[#f8f9fa]/95 backdrop-blur-md border-b border-[#e1e3e4] px-4 pt-3 pb-3">
+<!-- Android Status Bar -->
+<div class="w-full flex items-center justify-between h-6 select-none mb-1">
+<span class="text-xs font-semibold text-[#191c1d] tracking-tight">14:30</span>
+<div class="flex items-center gap-1.5 text-[#191c1d]">
+<span class="material-symbols-outlined text-[15px]">wifi</span>
+<span class="material-symbols-outlined text-[15px]">signal_cellular_alt</span>
+<span class="material-symbols-outlined text-[17px]">battery_full</span>
+</div>
+</div>
+<!-- App Header Bar -->
+<div class="flex items-center justify-between mt-1">
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-full bg-[#0f766e]/10 text-[#0f766e] flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">verified_user</span>
+</div>
+<div>
+<h1 class="text-base font-bold text-[#191c1d] leading-tight">История и Избранное</h1>
+<p class="text-[11px] text-[#3e4947]">Контроль состава и аллергенов</p>
+</div>
+</div>
+<div class="flex items-center gap-1">
+<button aria-label="Поиск" class="w-9 h-9 rounded-full flex items-center justify-center text-[#3e4947] hover:bg-[#e7e8e9] active:bg-[#e1e3e4] transition-colors" id="btn-toggle-search">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</button>
+<button aria-label="Опции" class="w-9 h-9 rounded-full flex items-center justify-center text-[#3e4947] hover:bg-[#e7e8e9] active:bg-[#e1e3e4] transition-colors" id="btn-more-options">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- 3. Переключатель вкладок (Tabs) -->
+<div class="mt-3 bg-[#e7e8e9] p-1 rounded-2xl flex items-center">
+<button class="flex-1 py-1.5 px-3 rounded-xl text-xs font-bold transition-all text-white bg-[#0f766e] shadow-sm flex items-center justify-center gap-1.5" id="tab-history">
+<span class="material-symbols-outlined text-[16px]">history</span>
+<span class="">История</span>
+</button>
+<button class="flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition-all text-[#3e4947] hover:text-[#191c1d] flex items-center justify-center gap-1.5" id="tab-favorites" onclick="if(window.parent) window.parent.postMessage({type:'NAVIGATE_SCREEN', screen: '{{DATA:SCREEN:SCREEN_13}}'}, '*');">
+<span class="material-symbols-outlined text-[16px]">bookmark</span>
+<span class="">Избранное (12)</span>
+</button>
+</div>
+</header>
+<!-- 4. Центральный скроллируемый контент -->
+<main class="flex-1 overflow-y-auto px-4 py-3 space-y-3 pb-28">
+<!-- Поисковая строка Material 3 -->
+<div class="relative">
+<div class="flex items-center bg-white border border-[#e1e3e4] rounded-full px-3.5 py-2 shadow-xs focus-within:border-[#0f766e] focus-within:ring-1 focus-within:ring-[#0f766e] transition-all">
+<span class="material-symbols-outlined text-[20px] text-[#6e7977] mr-2">search</span>
+<input class="w-full bg-transparent text-xs text-[#191c1d] placeholder-[#6e7977] focus:outline-none" id="search-input" placeholder="Поиск по отсканированным..." type="text">
+<button class="hidden text-[#6e7977] hover:text-[#191c1d]" id="btn-clear-search">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<!-- Чипсы-фильтры -->
+<div class="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 select-none scrollbar-none">
+<button class="filter-chip active flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#0f766e] text-white text-xs font-semibold shadow-xs shrink-0" data-filter="all">
+<span class="material-symbols-outlined text-[15px]">done</span>
+<span class="">Все</span>
+</button>
+<button class="filter-chip flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#e1e3e4] text-[#3e4947] text-xs font-semibold hover:bg-[#f3f4f5] transition-colors shrink-0" data-filter="danger">
+<span class="">Только опасные 🛑</span>
+</button>
+<button class="filter-chip flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#e1e3e4] text-[#3e4947] text-xs font-semibold hover:bg-[#f3f4f5] transition-colors shrink-0" data-filter="safe">
+<span class="">Только безопасные 🟢</span>
+</button>
+<button class="filter-chip flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#e1e3e4] text-[#3e4947] text-xs font-semibold hover:bg-[#f3f4f5] transition-colors shrink-0" data-filter="warning">
+<span class="">С аллергенами</span>
+</button>
+</div>
+<!-- Активный профиль плашка -->
+<div class="bg-[#e7e8e9]/60 border border-[#e1e3e4] rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+<div class="flex items-center gap-2 text-[#3e4947]">
+<span class="material-symbols-outlined text-[18px] text-[#0f766e]">shield_person</span>
+<span class="">Фильтр профиля: <strong class="text-[#191c1d]">Лактоза, Глютен</strong></span>
+</div>
+<span class="text-[10px] font-bold text-[#0f766e] bg-[#0f766e]/10 px-2 py-0.5 rounded-full">Активен</span>
+</div>
+<!-- Список карточек истории со светофорными индикаторами -->
+<div class="space-y-3" id="cards-container">
+<!-- 1. Карточка: Печенье овсяное с молочным шоколадом (КРАСНЫЙ СТАТУС) -->
+<article class="product-card bg-white rounded-2xl p-3.5 shadow-sm border border-[#e1e3e4] flex flex-col gap-2.5 cursor-pointer active:scale-[0.99] transition-transform" data-category="danger" data-favorite="false" data-target-screen="{{DATA:SCREEN:SCREEN_23}}" onclick="if(window.parent) window.parent.postMessage({type:'NAVIGATE_SCREEN', screen: this.dataset.targetScreen}, '*');">
+<div class="flex items-start gap-3">
+<div class="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
+<img alt="Печенье овсяное" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBVVCy-pxSEqLWaV6RPWqd_O-bnzBrEieofUYUUfzBK9V7KCp8ztXGl76UjCX8Dw5dcNs-hDiZh3cKe03_h-2LEsq0vT7x6VEGEqkdg1nC6iJchrCyHNm4gN1eRlAd1sI86hZ-Vf-PYyfcqrM6MWYcV9MPlHnS2mj_tvoSpLhWHu-qj3h46gaaXM5PTEdC7H4JMIKQX_jmT7mz-Xcuz85HhETLCPPIFYRvpcNuMK6lKv5khj6kr8-b7WQ">
+<div class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-red-600 flex items-center justify-center text-white shadow-xs">
+<span class="material-symbols-outlined text-[13px]">close</span>
+</div>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-1">
+<div class="text-[11px] text-[#6e7977] font-medium truncate">Сладкий край • 250 г</div>
+<button aria-label="В избранное" class="btn-fav text-[#6e7977] hover:text-[#0f766e] p-0.5" onclick="event.stopPropagation(); toggleCardFav(this);">
+<span class="material-symbols-outlined text-[19px]">bookmark_border</span>
+</button>
+</div>
+<h2 class="text-sm font-bold text-[#191c1d] leading-snug truncate mt-0.5">
+                Печенье овсяное с молочным шоколадом
+              </h2>
+<!-- Красный бейдж -->
+<div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">
+<span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+<span class="">🔴 Аллерген: Лактоза, Е120</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-[#6e7977] pt-2 border-t border-[#f3f4f5]">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+              Сегодня, 14:15
+            </span>
+<span class="text-[#0f766e] font-semibold flex items-center gap-0.5">
+              Подробнее
+              <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</span>
+</div>
+</article>
+<!-- 2. Карточка: Хлеб зерновой «Бородинский» на закваске (ЗЕЛЕНЫЙ СТАТУС) -->
+<article class="product-card bg-white rounded-2xl p-3.5 shadow-sm border border-[#e1e3e4] flex flex-col gap-2.5 cursor-pointer active:scale-[0.99] transition-transform" data-category="safe" data-favorite="true" data-target-screen="{{DATA:SCREEN:SCREEN_11}}" onclick="if(window.parent) window.parent.postMessage({type:'NAVIGATE_SCREEN', screen: this.dataset.targetScreen}, '*');">
+<div class="flex items-start gap-3">
+<div class="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
+<img alt="Хлеб Бородинский" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0fVk08ckE9UjXWqf-uxAwU8zt3D9NdQrACT6CNkTL6QUCyVMsUUHtpnpu0a1o1rND9V7cI4Aj2hm0JcqF37cDp_UE4bTAab4OF5OwF2D5DUWeKUFngXQthNZg7omzRYpk4WhJM2-jUNN4H_p7ALaz2lA-w6F0umqBRbfFD35xwpRlZZbD_Cv8waa5pAQl0gpUS42l0QZRAIquhlnRn0QeX88QLRwNEA_XPhSTJdBZZ5_1HvbUPDTuYw">
+<div class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-600 flex items-center justify-center text-white shadow-xs">
+<span class="material-symbols-outlined text-[13px]">check</span>
+</div>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-1">
+<div class="text-[11px] text-[#6e7977] font-medium truncate">Пекарня №1 • 300 г</div>
+<button aria-label="В избранное" class="btn-fav text-[#0f766e] p-0.5" onclick="event.stopPropagation(); toggleCardFav(this);">
+<span class="material-symbols-outlined text-[19px]" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+</button>
+</div>
+<h2 class="text-sm font-bold text-[#191c1d] leading-snug truncate mt-0.5">
+                Хлеб зерновой «Бородинский» на закваске
+              </h2>
+<!-- Зеленый бейдж -->
+<div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-bold">
+<span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+<span class="">🟢 Безопасно, 0 рисков для профиля</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-[#6e7977] pt-2 border-t border-[#f3f4f5]">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+              Сегодня, 12:30
+            </span>
+<span class="text-[#0f766e] font-semibold flex items-center gap-0.5">
+              Подробнее
+              <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</span>
+</div>
+</article>
+<!-- 3. Карточка: Йогурт клубничный био (ЖЕЛТЫЙ СТАТУС) -->
+<article class="product-card bg-white rounded-2xl p-3.5 shadow-sm border border-[#e1e3e4] flex flex-col gap-2.5 cursor-pointer active:scale-[0.99] transition-transform" data-category="warning" data-favorite="false" data-target-screen="{{DATA:SCREEN:SCREEN_2}}" onclick="if(window.parent) window.parent.postMessage({type:'NAVIGATE_SCREEN', screen: this.dataset.targetScreen}, '*');">
+<div class="flex items-start gap-3">
+<div class="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
+<img alt="Йогурт клубничный" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAMIeh8JLVdimoR90zy3sKrobqlXYYoySUeZdteRKSX0c62vVvxuHrYWitdErlTkeC1whNRSxWEfh5_JuNJAC5fRhYd7Rv58m7QPKgON3oYooiX1Uf9smXuT1jujgvk5sS7-VF7NdTE-OFTkCjM9b9_VPUKFIs4WvuNt9B3MrgKwuP4n7pO47f3mywyG8p_Qy-Up8k9AD46lhdc9pnc9LNrsX28TekQsC-WgSW5AyHKymj4laeWSbWcaw">
+<div class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-amber-500 flex items-center justify-center text-white shadow-xs">
+<span class="material-symbols-outlined text-[13px]">priority_high</span>
+</div>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-1">
+<div class="text-[11px] text-[#6e7977] font-medium truncate">Чистая Ферма • 150 г</div>
+<button aria-label="В избранное" class="btn-fav text-[#6e7977] hover:text-[#0f766e] p-0.5" onclick="event.stopPropagation(); toggleCardFav(this);">
+<span class="material-symbols-outlined text-[19px]">bookmark_border</span>
+</button>
+</div>
+<h2 class="text-sm font-bold text-[#191c1d] leading-snug truncate mt-0.5">
+                Йогурт клубничный био
+              </h2>
+<!-- Желтый бейдж -->
+<div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+<span class="w-2 h-2 rounded-full bg-amber-500"></span>
+<span class="">🟡 Умеренно (избыток сахара)</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-[#6e7977] pt-2 border-t border-[#f3f4f5]">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+              Вчера, 18:40
+            </span>
+<span class="text-[#0f766e] font-semibold flex items-center gap-0.5">
+              Подробнее
+              <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</span>
+</div>
+</article>
+<!-- 4. Карточка: Молоко ультрапастеризованное 3.2% (КРАСНЫЙ СТАТУС) -->
+<article class="product-card bg-white rounded-2xl p-3.5 shadow-sm border border-[#e1e3e4] flex flex-col gap-2.5 cursor-pointer active:scale-[0.99] transition-transform" data-category="danger" data-favorite="false" data-target-screen="{{DATA:SCREEN:SCREEN_23}}" onclick="if(window.parent) window.parent.postMessage({type:'NAVIGATE_SCREEN', screen: this.dataset.targetScreen}, '*');">
+<div class="flex items-start gap-3">
+<div class="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
+<img alt="Молоко Домик в деревне" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBjvMhRbn0-85hY9miWWuVCyWIcfDmWwgMg4NkQYl6hzLSTlI1WPi9Z9AKNprRqZ0feWFE6TAdELBZ4m8zu5ausVHV-w4L50ktglepfiwVJhVLNRdXk__k-RsAyKafoyuf548w-M4AsrAaxhODjNN5Qi9dPZmdgqpWxyR10x3ahxT-252-BZzjv8yvhhv32nMw0iP3KmTV3004EQNRXt615pAMLwVbNZ1sBFlpR22Nj-BIOqQpnpSc-7w">
+<div class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-red-600 flex items-center justify-center text-white shadow-xs">
+<span class="material-symbols-outlined text-[13px]">close</span>
+</div>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-1">
+<div class="text-[11px] text-[#6e7977] font-medium truncate">Домик в деревне • 950 мл</div>
+<button aria-label="В избранное" class="btn-fav text-[#6e7977] hover:text-[#0f766e] p-0.5" onclick="event.stopPropagation(); toggleCardFav(this);">
+<span class="material-symbols-outlined text-[19px]">bookmark_border</span>
+</button>
+</div>
+<h2 class="text-sm font-bold text-[#191c1d] leading-snug truncate mt-0.5">Молоко пастеризованное 3.2%</h2>
+<!-- Красный бейдж -->
+<div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 text-[11px] font-bold">
+<span class="w-2 h-2 rounded-full bg-red-600"></span>
+<span class="">🔴 Аллерген: Лактоза</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-[#6e7977] pt-2 border-t border-[#f3f4f5]">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">schedule</span>
+              Вчера, 12:15
+            </span>
+<span class="text-[#0f766e] font-semibold flex items-center gap-0.5">
+              Подробнее
+              <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</span>
+</div>
+</article>
+<!-- 5. Карточка: Хлебцы ржаные с отрубями (ЗЕЛЕНЫЙ СТАТУС) -->
+<article class="product-card bg-white rounded-2xl p-3.5 shadow-sm border border-[#e1e3e4] flex flex-col gap-2.5 cursor-pointer active:scale-[0.99] transition-transform" data-category="safe" data-favorite="true" data-target-screen="{{DATA:SCREEN:SCREEN_11}}" onclick="if(window.parent) window.parent.postMessage({type:'NAVIGATE_SCREEN', screen: this.dataset.targetScreen}, '*');">
+<div class="flex items-start gap-3">
+<div class="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
+<img alt="Хлебцы ржаные с отрубями" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtLzU8zcguF4-LatwpIUm9OaDyU1oGTUw4x9q76uTR5wGivTqTD-fU44fB-9SxoC7Bm_agwpZqrDxdaPjN7ms_6vcwP5_fL8cVRNSyC_0RHf4O4Vif4qiP7NWUu7QiM1iN8tTIkb7toOwU_RA58k900GOuKYdxFSu0o4cvxPNjCisR5YTInxTEucOk9wsciAYOpmZUdVNSZTg7cWlSxXioocLCwLhjQg7p5yexWZCqlhQD66yHc7q7OA">
+<div class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-600 flex items-center justify-center text-white shadow-xs">
+<span class="material-symbols-outlined text-[13px]">check</span>
+</div>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-start justify-between gap-1">
+<div class="text-[11px] text-[#6e7977] font-medium truncate">Dr. Körner • 100 г</div>
+<button aria-label="В избранное" class="btn-fav text-[#0f766e] p-0.5" onclick="event.stopPropagation(); toggleCardFav(this);">
+<span class="material-symbols-outlined text-[19px]" style="font-variation-settings: 'FILL' 1;">bookmark</span>
+</button>
+</div>
+<h2 class="text-sm font-bold text-[#191c1d] leading-snug truncate mt-0.5">
+                Хлебцы ржаные с отрубями
+              </h2>
+<!-- Зеленый бейдж -->
+<div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-bold">
+<span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+<span class="">🟢 Безопасно</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-[#6e7977] pt-2 border-t border-[#f3f4f5]">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+              3 дня назад
+            </span>
+<span class="text-[#0f766e] font-semibold flex items-center gap-0.5">
+              Подробнее
+              <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+</span>
+</div>
+</article>
+</div>
+<!-- Кнопка быстрой очистки или экспорт истории -->
+<div class="pt-3 pb-2 flex items-center gap-2 justify-center">
+<button class="px-3.5 py-2 rounded-full border border-[#bdc9c6] bg-white text-[#3e4947] hover:bg-[#f3f4f5] text-xs font-semibold flex items-center gap-1.5 transition-colors" id="btn-export-history">
+<span class="material-symbols-outlined text-[16px]">file_download</span>
+<span class="">Экспорт отчета</span>
+</button>
+<button class="px-3.5 py-2 rounded-full border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold flex items-center gap-1.5 transition-colors" id="btn-clear-history">
+<span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+<span class="">Очистить историю</span>
+</button>
+</div>
+</main>
+<!-- 5. Нижний Bottom Navigation Bar -->
+<nav class="flex-shrink-0 sticky bottom-0 z-50 bg-[#ffffff] border-t border-[#e1e3e4] px-4 py-2 flex justify-around items-center select-none shadow-[0_-2px_8px_rgba(0,0,0,0.03)]">
+<!-- 1: Сканер -->
+<button class="flex flex-col items-center justify-center gap-0.5 flex-1 text-[#6e7977] hover:text-[#191c1d] active:scale-95 transition-transform" data-target-screen="{{DATA:SCREEN:SCREEN_40}}" onclick="if(window.parent) window.parent.postMessage({type:'NAVIGATE_SCREEN', screen: this.dataset.targetScreen}, '*');">
+<div class="w-12 h-7 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">center_focus_weak</span>
+</div>
+<span class="text-[11px] font-medium">Сканер</span>
+</button>
+<!-- 2: История (Активная) -->
+<button class="flex flex-col items-center justify-center gap-0.5 flex-1 text-[#0f766e]">
+<div class="w-12 h-7 rounded-full bg-[#0f766e]/15 flex items-center justify-center text-[#0f766e]">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">history</span>
+</div>
+<span class="text-[11px] font-bold">История</span>
+</button>
+<!-- 3: Избранное -->
+<button class="flex flex-col items-center justify-center gap-0.5 flex-1 text-[#6e7977] hover:text-[#191c1d] active:scale-95 transition-transform" id="nav-favorites-tab" onclick="if(window.parent) window.parent.postMessage({type:'NAVIGATE_SCREEN', screen: '{{DATA:SCREEN:SCREEN_13}}'}, '*');">
+<div class="w-12 h-7 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">bookmark</span>
+</div>
+<span class="text-[11px] font-medium">Избранное</span>
+</button>
+<!-- 4: Профиль -->
+<button class="flex flex-col items-center justify-center gap-0.5 flex-1 text-[#6e7977] hover:text-[#191c1d] active:scale-95 transition-transform" data-target-screen="{{DATA:SCREEN:SCREEN_32}}" onclick="if(window.parent) window.parent.postMessage({type:'NAVIGATE_SCREEN', screen: this.dataset.targetScreen}, '*');">
+<div class="w-12 h-7 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">person</span>
+</div>
+<span class="text-[11px] font-medium">Профиль</span>
+</button>
+</nav>
+</div>
+<script>
+    // Tab switching (История vs Избранное)
+    const tabHistory = document.getElementById('tab-history');
+    const tabFavorites = document.getElementById('tab-favorites');
+    const navFavorites = document.getElementById('nav-favorites-tab');
+    const cards = document.querySelectorAll('.product-card');
+
+    let currentMode = 'history'; // 'history' or 'favorites'
+
+    function showHistoryTab() {
+      currentMode = 'history';
+      tabHistory.classList.add('bg-[#0f766e]', 'text-white', 'shadow-sm');
+      tabHistory.classList.remove('text-[#3e4947]');
+      tabFavorites.classList.remove('bg-[#0f766e]', 'text-white', 'shadow-sm');
+      tabFavorites.classList.add('text-[#3e4947]');
+      cards.forEach(card => card.classList.remove('hidden'));
+    }
+
+    function showFavoritesTab() {
+      currentMode = 'favorites';
+      tabFavorites.classList.add('bg-[#0f766e]', 'text-white', 'shadow-sm');
+      tabFavorites.classList.remove('text-[#3e4947]');
+      tabHistory.classList.remove('bg-[#0f766e]', 'text-white', 'shadow-sm');
+      tabHistory.classList.add('text-[#3e4947]');
+      
+      cards.forEach(card => {
+        if (card.getAttribute('data-favorite') === 'true') {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    }
+
+    if (tabHistory && tabFavorites) {
+      tabHistory.addEventListener('click', showHistoryTab);
+      tabFavorites.addEventListener('click', showFavoritesTab);
+    }
+    if (navFavorites) {
+      navFavorites.addEventListener('click', showFavoritesTab);
+    }
+
+    // Toggle Favorite icon on individual cards
+    function toggleCardFav(btn) {
+      const card = btn.closest('.product-card');
+      const isFav = card.getAttribute('data-favorite') === 'true';
+      const icon = btn.querySelector('.material-symbols-outlined');
+      
+      if (isFav) {
+        card.setAttribute('data-favorite', 'false');
+        btn.classList.remove('text-[#0f766e]');
+        btn.classList.add('text-[#6e7977]');
+        icon.textContent = 'bookmark_border';
+        icon.style.fontVariationSettings = "'FILL' 0";
+        if (currentMode === 'favorites') {
+          card.classList.add('hidden');
+        }
+      } else {
+        card.setAttribute('data-favorite', 'true');
+        btn.classList.add('text-[#0f766e]');
+        btn.classList.remove('text-[#6e7977]');
+        icon.textContent = 'bookmark';
+        icon.style.fontVariationSettings = "'FILL' 1";
+      }
+    }
+
+    // Filter Chips
+    const chips = document.querySelectorAll('.filter-chip');
+    chips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        chips.forEach(c => {
+          c.classList.remove('bg-[#0f766e]', 'text-white', 'active');
+          c.classList.add('bg-white', 'text-[#3e4947]', 'border', 'border-[#e1e3e4]');
+          const icon = c.querySelector('.material-symbols-outlined');
+          if (icon && c.dataset.filter === 'all') icon.remove();
+        });
+
+        chip.classList.add('bg-[#0f766e]', 'text-white', 'active');
+        chip.classList.remove('bg-white', 'text-[#3e4947]', 'border', 'border-[#e1e3e4]');
+
+        const filter = chip.getAttribute('data-filter');
+        cards.forEach(card => {
+          const category = card.getAttribute('data-category');
+          const isFavMatch = currentMode !== 'favorites' || card.getAttribute('data-favorite') === 'true';
+
+          if (!isFavMatch) {
+            card.classList.add('hidden');
+            return;
+          }
+
+          if (filter === 'all' || category === filter) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+
+    // Search bar live filter
+    const searchInput = document.getElementById('search-input');
+    const searchClear = document.getElementById('btn-clear-search');
+
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase().trim();
+        if (query.length > 0) {
+          searchClear.classList.remove('hidden');
+        } else {
+          searchClear.classList.add('hidden');
+        }
+
+        cards.forEach(card => {
+          const text = card.textContent.toLowerCase();
+          const isFavMatch = currentMode !== 'favorites' || card.getAttribute('data-favorite') === 'true';
+          if (isFavMatch && text.includes(query)) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    }
+
+    if (searchClear) {
+      searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        searchClear.classList.add('hidden');
+        cards.forEach(card => {
+          if (currentMode !== 'favorites' || card.getAttribute('data-favorite') === 'true') {
+            card.classList.remove('hidden');
+          }
+        });
+        searchInput.focus();
+      });
+    }
+
+    // Quick clear confirmation
+    const btnClearHistory = document.getElementById('btn-clear-history');
+    if (btnClearHistory) {
+      btnClearHistory.addEventListener('click', () => {
+        if (confirm('Вы уверены, что хотите очистить историю сканирований?')) {
+          cards.forEach(c => c.remove());
+        }
+      });
+    }
+  </script>
+
+
+
+
+
+
+</body></html>
