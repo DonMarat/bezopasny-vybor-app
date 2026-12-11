@@ -56,7 +56,7 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2}'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /\.docx$/],
+          navigateFallbackDenylist: [/^\/api\//, /\.docx$/, /\.zip$/],
           additionalManifestEntries: [
             { url: '/src/assets/images/bread_borodinsky_1796943370958.jpg', revision: '1' },
             { url: '/src/assets/images/cookie_oatmeal_chocolate_1796943370163.jpg', revision: '1' },

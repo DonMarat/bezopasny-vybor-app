@@ -1,0 +1,12 @@
+{
+  "appId": "ru.bezopasnyvybor.app",
+  "appName": "Безопасный Выбор",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#f8faf9"
+  }
+}

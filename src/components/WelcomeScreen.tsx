@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowRight, Cloud, FlaskConical, ShieldCheck, TrafficCone, UserCircle, X } from 'lucide-react';
+import { ArrowRight, Cloud, FileArchive, FileText, FlaskConical, ShieldCheck, TrafficCone, UserCircle, X } from 'lucide-react';
+import { downloadLocalAsset } from '../utils/downloadFile';
 import { BrandEmblem } from './BrandEmblem';
 import { OfflineIndicator } from './OfflineIndicator';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -18,6 +19,20 @@ export function WelcomeScreen({
   authBusy = false,
 }: WelcomeScreenProps) {
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [downloading, setDownloading] = useState<'zip' | 'docx' | null>(null);
+
+  const handleDownload = async (kind: 'zip' | 'docx') => {
+    setDownloading(kind);
+    try {
+      if (kind === 'zip') {
+        await downloadLocalAsset('/bezopasny-vybor-android.zip', 'bezopasny-vybor-android.zip');
+      } else {
+        await downloadLocalAsset('/otchet-bezopasny-vybor.docx', 'otchet-bezopasny-vybor.docx');
+      }
+    } finally {
+      setDownloading(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col justify-center px-4 py-8 lg:py-12">
@@ -126,6 +141,31 @@ export function WelcomeScreen({
             </button>
 
             <PWAInstallButton variant="full" />
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                disabled={downloading !== null}
+                onClick={() => handleDownload('zip')}
+                className="h-10 px-3 rounded-full bg-surface-container hover:bg-surface-container-high disabled:opacity-60 text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <FileArchive className="w-3.5 h-3.5 text-primary shrink-0" />
+                <span className="truncate">
+                  {downloading === 'zip' ? 'Скачиваем...' : 'Android Studio (.zip)'}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={downloading !== null}
+                onClick={() => handleDownload('docx')}
+                className="h-10 px-3 rounded-full bg-surface-container hover:bg-surface-container-high disabled:opacity-60 text-on-surface text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5 text-secondary shrink-0" />
+                <span className="truncate">
+                  {downloading === 'docx' ? 'Скачиваем...' : 'Отчёт Word (.docx)'}
+                </span>
+              </button>
+            </div>
 
             <p className="text-center text-xs text-outline px-4">
               Нажимая «Начать», вы соглашаетесь с{' '}
